@@ -546,6 +546,7 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
       // Moves over separators and gaps count, so coming back to the same item reads as a move.
       pointermove: (event, { api }) => api.internal.trackPointer(event),
       pointerenter(event, { api }) {
+        api.internal.trackPointer(event)
         api.parentMenu()?.internal.safeArea.stop()
         api.menubar()?.internal.enterMenu()
       },
@@ -562,6 +563,10 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
           api.internal.children.size &&
           [...api.internal.children].some((child) => child.isOpen())
         ) {
+          return
+        }
+        // A menu flipping or resizing under a still pointer fires pointerleave at the same spot.
+        if (!api.internal.pointerMoved(event)) {
           return
         }
         if (store.get().highlighted !== null) {

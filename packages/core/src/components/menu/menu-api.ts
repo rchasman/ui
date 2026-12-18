@@ -409,6 +409,7 @@ type MenuNode = {
     hoverItem: (el: HTMLElement, event: PointerEvent) => void
     cancelHoverOpen: () => void
     trackPointer: (event: PointerEvent) => void
+    pointerMoved: (event: PointerEvent) => boolean
     layer: () => Layer | undefined
     barArrow: (by: 1 | -1, event: KeyboardEvent) => boolean
     subscribe: (listener: () => void) => () => void
@@ -983,6 +984,9 @@ function menuApiBody(
         }
         pointerX = event.clientX
         pointerY = event.clientY
+      },
+      pointerMoved(event: PointerEvent) {
+        return pointerX !== event.clientX || pointerY !== event.clientY
       },
       popup,
       arrowElement: () => element("arrow"),
