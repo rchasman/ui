@@ -753,11 +753,16 @@ function createListboxEngine(
   // Focuses a mounted item, or only scrolls it into view with virtual focus.
   // A list that new text or data just changed renders after this pass, so its
   // item scrolls a frame later, from where it sits in the new list.
-  function reveal(el: HTMLElement, focus: boolean, rerendering = false) {
+  function reveal(
+    el: HTMLElement,
+    focus: boolean,
+    rerendering = false,
+    scroll = true
+  ) {
     if (focusMode() === "real" && focus && config.active()) {
       el.focus({ preventScroll: true })
     }
-    if (config.keepInView?.() === false) {
+    if (!scroll || config.keepInView?.() === false) {
       return
     }
     if (rerendering && typeof requestAnimationFrame === "function") {
@@ -786,7 +791,11 @@ function createListboxEngine(
 
   function highlight(
     key: string | null,
-    { focus = true, event }: { focus?: boolean; event?: Event } = {}
+    {
+      focus = true,
+      scroll = true,
+      event,
+    }: { focus?: boolean; scroll?: boolean; event?: Event } = {}
   ) {
     store.set({ highlighted: key })
     if (config.onHighlight || config.onLastReached) {
@@ -817,7 +826,8 @@ function createListboxEngine(
       const rerendering = query !== listedQuery || items !== listedItems
       listedQuery = query
       listedItems = items
-      reveal(el, focus, rerendering)
+      const fromPointer = !!event && "button" in event
+      reveal(el, focus, rerendering, scroll && !fromPointer)
     }
   }
 

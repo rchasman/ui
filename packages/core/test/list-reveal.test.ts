@@ -175,3 +175,42 @@ describe("revealInWindow", () => {
     expect(scrolled).toHaveBeenCalledOnce()
   })
 })
+
+test("pointer hover does not scroll a half-shown edge item in a command list", async () => {
+  const labels = Array.from({ length: 10 }, (_, index) => `Item ${index}`)
+  const view = mount(
+    command,
+    {},
+    `<root><input aria-label="Search" /><list>${labels
+      .map((label) => `<item value="${label}">${label}</item>`)
+      .join("")}</list></root>`
+  )
+  await view.settle()
+  const root = view.part("list")!
+  const items = labels.map((label) => view.part("item", label)!)
+  Object.defineProperties(root, {
+    scrollTop: { value: 0, writable: true },
+    clientHeight: { value: 90 },
+    scrollHeight: { value: 200 },
+  })
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 100, 90)
+  items.forEach((item, index) => {
+    Object.defineProperty(item, "offsetHeight", { value: 20 })
+    item.getBoundingClientRect = () =>
+      new DOMRect(0, index * 20 - root.scrollTop, 100, 20)
+  })
+  vi.stubGlobal("getComputedStyle", () => ({ overflowY: "auto" }))
+
+  const edge = items[4]!
+  edge.dispatchEvent(
+    new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" })
+  )
+  expect(view.state.highlighted).toBe("Item 4")
+  expect(root.scrollTop).toBe(0)
+
+  ;(view.part("input") as HTMLInputElement).focus()
+  await view.keys("ArrowDown")
+  expect(view.state.highlighted).toBe("Item 5")
+  expect(root.scrollTop).toBe(30)
+  view.unmount()
+})

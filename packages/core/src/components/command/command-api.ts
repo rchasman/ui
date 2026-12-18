@@ -125,6 +125,8 @@ function commandApiBody(
       ? -1
       : core.listbox.entries().findIndex((entry) => entry.key === key)
 
+  let pointerHighlightKey: string | null = null
+
   // The highlight is the value, through `onValueChange`, so a controlled one waits for it to come back.
   function highlight(
     key: string | null,
@@ -133,12 +135,17 @@ function commandApiBody(
     if (key === store.get().value) {
       return false
     }
+    pointerHighlightKey = why?.reason === "item-hover" ? key : null
     if (why) {
-      return change("value", key, {
+      const changed = change("value", key, {
         reason: why.reason,
         event: why.event,
         index: indexOf(key),
       })
+      if (!changed) {
+        pointerHighlightKey = null
+      }
+      return changed
     }
     // A highlight the component picks with nothing before it is a default, not a change.
     if (options().value === undefined) {
@@ -356,7 +363,9 @@ function commandApiBody(
     const state = store.get()
     if (state.value !== state.highlighted || state.value !== previousValue) {
       previousValue = state.value
-      core.listbox.highlight(state.value)
+      const scroll = pointerHighlightKey !== state.value
+      pointerHighlightKey = null
+      core.listbox.highlight(state.value, { scroll })
     }
     if (state.pages !== previousPages) {
       previousPages = state.pages
