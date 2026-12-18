@@ -426,7 +426,29 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
         ]
       : []),
     on(el, "focusin", revealWhenStill),
+    // A mouse or pen press focuses on pointerdown, and scrolling then slides the control under it.
+    on(el, "pointerdown", pressDown, { capture: true }),
+    on(doc, "pointerup", pressUp, { capture: true }),
+    on(doc, "pointercancel", pressUp, { capture: true }),
+    on(doc, "contextmenu", clearPresses, { capture: true }),
+    on(view, "blur", clearPresses),
   ]
+
+  const presses = new Set<number>()
+
+  function pressDown(event: PointerEvent) {
+    if (event.pointerType !== "touch") {
+      presses.add(event.pointerId)
+    }
+  }
+
+  function pressUp(event: PointerEvent) {
+    presses.delete(event.pointerId)
+  }
+
+  function clearPresses() {
+    presses.clear()
+  }
 
   // The keyboard changed the room above it. The sheet takes its new place at
   // once, so it never passes through the old one, and slides there from where
@@ -510,6 +532,9 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
   }
 
   function revealFocused() {
+    if (presses.size) {
+      return
+    }
     const field = doc.activeElement
     if (
       !(field instanceof HTMLElement) ||
