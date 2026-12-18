@@ -1218,10 +1218,19 @@ function createPopupLayer<
       selectFilled(target)
     }
     if (openedOnPress) {
-      // The pointer can reach an item before the frame, which focuses it.
+      // The pointer can reach an item or a portalled nested popup before the frame.
       requestAnimationFrame(() => {
         const active = activeElement()
-        if (!shown || !active || !composedContains(shown.el, active)) {
+        const trigger = options.trigger()
+        const onTrigger =
+          !!active && !!trigger && composedContains(trigger, active)
+        const inside =
+          !!shown &&
+          !!active &&
+          !onTrigger &&
+          (composedContains(shown.el, active) ||
+            (!!layer && layerContains(layer, active)))
+        if (!shown || !inside) {
           run()
         }
       })
